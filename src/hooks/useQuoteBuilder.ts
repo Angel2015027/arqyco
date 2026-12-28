@@ -1,44 +1,31 @@
-import { useMemo, useState } from 'react'
-import { SERVICES, type ServiceId, whatsappUrl } from '../data/content'
+import { useState } from 'react'
+import { QUOTABLES, URGENCY_LABELS, type ServiceId, type Urgency } from '../data/content'
+import { whatsappUrl } from '../lib/contact'
+import { toggleItem } from '../lib/utils'
 
-export type Urgency = 'normal' | 'semana' | 'urgente'
-
-export const URGENCY_LABELS: Record<Urgency, string> = {
-  normal: 'Planificado',
-  semana: 'Esta semana',
-  urgente: 'Urgente (24 h)',
+function buildMessage(selected: ServiceId[], urgency: Urgency) {
+  const names = QUOTABLES.filter((s) => selected.includes(s.id)).map((s) => `• ${s.title}`)
+  return [
+    'Hola ARQ & Co 👋, quiero una cotización exprés.',
+    '',
+    names.length ? `Servicios:\n${names.join('\n')}` : 'Servicio: por definir',
+    `Prioridad: ${URGENCY_LABELS[urgency]}`,
+    '',
+    'Puedo enviar fotos del local. ¡Gracias!',
+  ].join('\n')
 }
 
-/** Lógica compartida del mini-widget de cotización por WhatsApp. */
-export function useQuoteBuilder(initial: ServiceId[] = []) {
-  const [selected, setSelected] = useState<ServiceId[]>(initial)
+/** Lógica del mini-widget de cotización por WhatsApp. */
+export function useQuoteBuilder() {
+  const [selected, setSelected] = useState<ServiceId[]>([])
   const [urgency, setUrgency] = useState<Urgency>('normal')
-  const [storeType, setStoreType] = useState('')
-
-  const toggle = (id: ServiceId) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]))
-
-  const message = useMemo(() => {
-    const names = SERVICES.filter((s) => selected.includes(s.id)).map((s) => `• ${s.title}`)
-    const lines = [
-      'Hola ARQ & Co 👋, quiero una cotización exprés.',
-      '',
-      names.length ? `Servicios:\n${names.join('\n')}` : 'Servicio: por definir',
-      storeType ? `Tipo de local: ${storeType}` : '',
-      `Prioridad: ${URGENCY_LABELS[urgency]}`,
-      '',
-      'Puedo enviar fotos del local. ¡Gracias!',
-    ]
-    return lines.filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n')
-  }, [selected, urgency, storeType])
+  const message = buildMessage(selected, urgency)
 
   return {
     selected,
-    toggle,
+    toggle: (id: ServiceId) => setSelected((prev) => toggleItem(prev, id)),
     urgency,
     setUrgency,
-    storeType,
-    setStoreType,
     message,
     url: whatsappUrl(message),
   }
